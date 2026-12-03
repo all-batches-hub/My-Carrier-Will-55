@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduHub - Interactive Learning Portal</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Smooth transitions */
+        * {
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+        /* Custom scrollbar for preview modals & notes */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.5);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(107, 114, 128, 0.8);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 dark:bg-gray-900 dark:text-gray-100 font-sans min-h-screen flex flex-col">
+
+    <!-- Header Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-gray-800/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-700 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            
+            <!-- Logo -->
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white text-xl font-bold shadow-md shadow-blue-500/20">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-extrabold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">EduHub</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 font-medium ml-1">v2.0</span>
+                </div>
+            </div>
+
+            <!-- Global Search & Stats -->
+            <div class="hidden md:flex items-center space-x-6 flex-1 max-w-md mx-8">
+                <div class="relative w-full">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                        <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                    </span>
+                    <input type="text" id="searchInput" oninput="filterResources()" placeholder="Search lectures, notes, topics..." 
+                           class="w-full pl-9 pr-4 py-2 text-sm bg-gray-100 dark:bg-gray-700 border border-transparent dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white dark:focus:bg-gray-800 transition">
+                </div>
+            </div>
+
+            <!-- Theme Toggle & Profile Placeholder -->
+            <div class="flex items-center space-x-3">
+                <button onclick="toggleDarkMode()" class="p-2 rounded-lg text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700" title="Toggle Theme">
+                    <i id="themeIcon" class="fa-solid fa-moon text-lg"></i>
+                </button>
+                <div class="h-6 w-px bg-gray-300 dark:bg-gray-700 hidden sm:block"></div>
+                <div class="flex items-center space-x-2 cursor-pointer p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <div class="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-white text-xs font-semibold">
+                        JD
+                    </div>
+                    <span class="text-sm font-medium hidden sm:inline-block">John Doe</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Search Bar (Visible only on smaller screens) -->
+        <div class="px-4 pb-3 md:hidden">
+            <div class="relative w-full">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                    <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                </span>
+                <input type="text" id="mobileSearchInput" oninput="syncMobileSearch()" placeholder="Search resources..." 
+                       class="w-full pl-9 pr-4 py-2 text-sm bg-gray-100 dark:bg-gray-700 border border-transparent rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col space-y-6">
+
+        <!-- Welcome Banner -->
+        <section class="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 rounded-2xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
+            <div class="absolute -right-10 -bottom-10 opacity-10 text-9xl">
+                <i class="fa-solid fa-book-bookmark"></i>
+            </div>
+            <div class="relative z-10 max-w-2xl">
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2">Welcome to your Learning Portal</h1>
+                <p class="text-blue-100 text-sm sm:text-base leading-relaxed">Access high-quality Video Lectures, handwritten Class Notes (PDFs), and Presentations (PPTs) categorized for efficient study.</p>
+                <div class="mt-4 flex flex-wrap gap-3">
+                    <span class="px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-medium"><i class="fa-solid fa-video mr-1"></i> 24+ Video Tutorials</span>
+                    <span class="px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-medium"><i class="fa-solid fa-file-pdf mr-1"></i> 40+ Notes PDF</span>
+                    <span class="px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-medium"><i class="fa-solid fa-file-powerpoint mr-1"></i> 18+ Presentations</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs & Subject Filter Controls -->
+        <section class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-700 pb-4">
+            
+            <!-- Type Tabs -->
+            <div class="flex space-x-2 overflow-x-auto pb-1 md:pb-0 scrollbar-none" id="typeTabs">
+                <button onclick="setActiveTab('all')" id="tab-all" class="tab-btn px-4 py-2 text-sm font-semibold rounded-lg bg-blue-600 text-white shadow-sm flex items-center space-x-2">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <span>All Resources</span>
+                </button>
+                <button onclick="setActiveTab('video')" id="tab-video" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2">
+                    <i class="fa-solid fa-circle-play text-red-500"></i>
+                    <span>Video Lectures</span>
+                </button>
+                <button onclick="setActiveTab('pdf')" id="tab-pdf" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2">
+                    <i class="fa-solid fa-file-pdf text-emerald-500"></i>
+                    <span>Class Notes (PDF)</span>
+                </button>
+                <button onclick="setActiveTab('ppt')" id="tab-ppt" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2">
+                    <i class="fa-solid fa-file-powerpoint text-orange-500"></i>
+                    <span>PPT Slides</span>
+                </button>
+            </div>
+
+            <!-- Subject Category Filters -->
+            <div class="flex items-center space-x-2 overflow-x-auto pb-1 md:pb-0">
+                <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider hidden lg:inline">Subject:</span>
+                <select id="subjectFilter" onchange="filterResources()" class="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm cursor-pointer">
+                    <option value="all">All Subjects</option>
+                    <option value="Mathematics">Mathematics</option>
+                    <option value="Physics">Physics</option>
+                    <option value="Chemistry">Chemistry</option>
+                    <option value="History">History</option>
+                    <option value="Computer Science">Computer Science</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- Active Filters Indicator Bar -->
+        <div id="filterInfo" class="hidden flex justify-between items-center bg-blue-50 dark:bg-gray-800/60 text-blue-800 dark:text-blue-300 px-4 py-2 rounded-lg text-sm">
+            <span>Showing results for <strong id="filterDetails">All</strong></span>
+            <button onclick="resetFilters()" class="text-xs font-semibold underline hover:text-blue-600">Clear Filters</button>
+        </div>
+
+        <!-- Resource Cards Grid Container -->
+        <section id="resourceGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- Cards will be dynamically loaded via JavaScript -->
+        </section>
+
+        <!-- Empty State (Hidden by default) -->
+        <div id="emptyState" class="hidden flex-col items-center justify-center py-16 text-center space-y-4">
+            <div class="w-20 h-20 bg-gray-200 dark:bg-gray-700 rounded-full flex items-center justify-center text-gray-400 text-3xl">
+                <i class="fa-solid fa-folder-open"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-700 dark:text-gray-300">No resources found</h3>
+            <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm">Try adjusting your search query or subject filters to find what you are looking for.</p>
+            <button onclick="resetFilters()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg shadow hover:bg-blue-700 transition">Reset All Filters</button>
+        </div>
+
+    </main>
+
+    <!-- Modal Preview Viewer -->
+    <div id="previewModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-700">
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+                <div class="flex items-center space-x-3">
+                    <span id="modalIcon" class="text-xl"></span>
+                    <div>
+                        <h3 id="modalTitle" class="font-bold text-gray-900 dark:text-white text-base sm:text-lg">Resource Title</h3>
+                        <p id="modalSubtitle" class="text-xs text-gray-500 dark:text-gray-400">Subject • Type</p>
+                    </div>
+                </div>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <!-- Modal Content Frame -->
+            <div id="modalBody" class="p-6 overflow-y-auto flex-1 min-h-[300px] flex items-center justify-center bg-gray-900 text-white">
+                <!-- Video / PDF / PPT Viewer injected here -->
+            </div>
+            <!-- Modal Footer Actions -->
+            <div class="flex justify-between items-center px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+                <span id="modalMeta" class="text-xs text-gray-500 dark:text-gray-400">Uploaded recently</span>
+                <div class="flex space-x-3">
+                    <button onclick="closeModal()" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">Close</button>
+                    <a id="modalDownloadBtn" href="#" download class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium flex items-center space-x-2 shadow-sm">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Download</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-gray-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg flex items-center space-x-3">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-green-400 text-lg"></i>
+        <span id="toastMessage">Action completed successfully!</span>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 py-6">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-gray-500 dark:text-gray-400">
+            <p>&copy; 2026 EduHub Learning Resources. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // Sample Educational Resources Data Array
+        const resources = [
+            {
+                id: 1,
+                title: "Calculus I: Limits & Continuity",
+                subject: "Mathematics",
+                type: "video",
+                author: "Prof. Sarah Jenkins",
+                date: "2026-01-15",
+                views: 1240,
+                duration: "45 mins",
+                thumbnail: "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=600&auto=format&fit=crop&q=60",
+                embedUrl: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+                description: "Comprehensive lecture explaining limits, intuitive concepts, and continuity proofs with solved examples."
+            },
+            {
+                id: 2,
+                title: "Quantum Physics Hand-Written Notes",
+                subject: "Physics",
+                type: "pdf",
+                author: "Dr. Richard Feynman",
+                date: "2026-02-01",
+                size: "4.2 MB",
+                pages: 28,
+                thumbnail: "https://images.unsplash.com/photo-1636466497217-26a8cbeaf0aa?w=600&auto=format&fit=crop&q=60",
+                pdfUrl: "#",
+                description: "Complete handwritten lecture notes on wave-particle duality, Schrödinger equation, and quantum states."
+            },
+            {
+                id: 3,
+                title: "Organic Chemistry: Reaction Mechanisms PPT",
+                subject: "Chemistry",
+                type: "ppt",
+                author: "Dr. Alistair Vance",
+                date: "2026-01-20",
+                size: "12.8 MB",
+                slides: 42,
+                thumbnail: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=600&auto=format&fit=crop&q=60",
+                pptUrl: "#",
+                description: "High-resolution slide deck detailing SN1, SN2, E1, and E2 mechanism step-by-step pathways."
+            },
+            {
+                id: 4,
+                title: "World War II: Global Political Shift",
+                subject: "History",
+                type: "pdf",
+                author: "Elena Rostova",
+                date: "2026-01-10",
+                size: "2.1 MB",
+                pages: 15,
+                thumbnail: "https://images.unsplash.com/photo-1461360370896-922624d12aa1?w=600&auto=format&fit=crop&q=60",
+                pdfUrl: "#",
+                description: "Detailed summary notes covering post-war agreements, Yalta Conference, and the formation of UN."
+            },
+            {
+                id: 5,
+                title: "Data Structures & Algorithms in C++",
+                subject: "Computer Science",
+                type: "video",
+                author: "Alex Rivera",
+                date: "2026-02-12",
+                views: 3410,
+                duration: "1 hr 15 mins",
+                thumbnail: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=600&auto=format&fit=crop&q=60",
+                embedUrl: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+                description: "In-depth walkthrough of Binary Search Trees, Graph Traversals (BFS/DFS), and Time Complexity Analysis."
+            },
+            {
+                id: 6,
+                title: "Linear Algebra: Matrix Transformations PPT",
+                subject: "Mathematics",
+                type: "ppt",
+                author: "Prof. Sarah Jenkins",
+                date: "2026-02-05",
+                size: "8.5 MB",
+                slides: 35,
+                thumbnail: "https://images.unsplash.com/photo-1509228468518-180dd4864904?w=600&auto=format&fit=crop&q=60",
+                pptUrl: "#",
+                description: "Visual slides on Eigenvalues, Eigenvectors, and Matrix Decompositions with interactive diagrams."
+            },
+            {
+                id: 7,
+                title: "Thermodynamics & Heat Transfer Notes",
+                subject: "Physics",
+                type: "pdf",
+                author: "Dr. Marcus Brody",
+                date: "2026-01-28",
+                size: "5.6 MB",
+                pages: 34,
+                thumbnail: "https://images.unsplash.com/photo-1507668077129-56e32842fceb?w=600&auto=format&fit=crop&q=60",
+                pdfUrl: "#",
+                description: "Formula sheets, laws of thermodynamics, entropy concepts, and previous year numerical problems."
+            },
+            {
+                id: 8,
+                title: "Full Stack Web Development Architecture",
+                subject: "Computer Science",
+                type: "ppt",
+                author: "Alex Rivera",
+                date: "2026-02-18",
+                size: "15.1 MB",
+                slides: 50,
+                thumbnail: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=600&auto=format&fit=crop&q=60",
+                pptUrl: "#",
+                description: "Modern architecture deck: Client-Server models, REST vs GraphQL APIs, and Cloud Deployment."
+            }
+        ];
+
+        // Global State Management
+        let currentTab = 'all';
+        let searchQuery = '';
+        let selectedSubject = 'all';
+
+        // Initialize UI on Page Load
+        document.addEventListener('DOMContentLoaded', () => {
+            renderResources();
+            initTheme();
+        });
+
+        // Theme Toggle Logic
+        function initTheme() {
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('themeIcon').className = 'fa-solid fa-sun text-yellow-400 text-lg';
+            }
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const themeIcon = document.getElementById('themeIcon');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                themeIcon.className = 'fa-solid fa-moon text-lg';
+            } else {
+                html.classList.add('dark');
+                themeIcon.className = 'fa-solid fa-sun text-yellow-400 text-lg';
+            }
+        }
+
+        // Tab Switching Handler
+        function setActiveTab(tabType) {
+            currentTab = tabType;
+            
+            // Highlight Tab Buttons
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => {
+                btn.className = "tab-btn px-4 py-2 text-sm font-medium rounded-lg bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2";
+            });
+
+            const activeBtn = document.getElementById(`tab-${tabType}`);
+            if (activeBtn) {
+                activeBtn.className = "tab-btn px-4 py-2 text-sm font-semibold rounded-lg bg-blue-600 text-white shadow-sm flex items-center space-x-2";
+            }
+
+            filterResources();
+        }
+
+        // Search Synchronization across Desktop/Mobile
+        function syncMobileSearch() {
+            const val = document.getElementById('mobileSearchInput').value;
+            document.getElementById('searchInput').value = val;
+            filterResources();
+        }
+
+        // Main Filtering & Rendering Routine
+        function filterResources() {
+            searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+            selectedSubject = document.getElementById('subjectFilter').value;
+
+            // Filter logic
+            const filtered = resources.filter(item => {
+                const matchesTab = (currentTab === 'all') || (item.type === currentTab);
+                const matchesSubject = (selectedSubject === 'all') || (item.subject === selectedSubject);
+                const matchesSearch = item.title.toLowerCase().includes(searchQuery) ||
+                                      item.subject.toLowerCase().includes(searchQuery) ||
+                                      item.author.toLowerCase().includes(searchQuery);
+
+                return matchesTab && matchesSubject && matchesSearch;
+            });
+
+            // Update Filter Info Bar
+            const filterInfo = document.getElementById('filterInfo');
+            const filterDetails = document.getElementById('filterDetails');
+            if (currentTab !== 'all' || selectedSubject !== 'all' || searchQuery !== '') {
+                filterInfo.classList.remove('hidden');
+                let desc = [];
+                if (currentTab !== 'all') desc.push(`Type: ${currentTab.toUpperCase()}`);
+                if (selectedSubject !== 'all') desc.push(`Subject: ${selectedSubject}`);
+                if (searchQuery !== '') desc.push(`Search: "${searchQuery}"`);
+                filterDetails.textContent = desc.join(' | ');
+            } else {
+                filterInfo.classList.add('hidden');
+            }
+
+            renderGrid(filtered);
+        }
+
+        // Reset Filters
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('mobileSearchInput').value = '';
+            document.getElementById('subjectFilter').value = 'all';
+            setActiveTab('all');
+        }
+
+        // Render Cards into DOM Grid
+        function renderGrid(data) {
+            const grid = document.getElementById('resourceGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            grid.innerHTML = '';
+
+            if (data.length === 0) {
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            data.forEach(item => {
+                let badgeColor = '';
+                let typeIcon = '';
+                let typeLabel = '';
+                let actionLabel = '';
+
+                if (item.type === 'video') {
+                    badgeColor = 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300';
+                    typeIcon = 'fa-solid fa-play-circle';
+                    typeLabel = 'Video Lecture';
+                    actionLabel = 'Watch Video';
+                } else if (item.type === 'pdf') {
+                    badgeColor = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300';
+                    typeIcon = 'fa-solid fa-file-pdf';
+                    typeLabel = 'Class Notes';
+                    actionLabel = 'Read Notes';
+                } else if (item.type === 'ppt') {
+                    badgeColor = 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300';
+                    typeIcon = 'fa-solid fa-file-powerpoint';
+                    typeLabel = 'PPT Deck';
+                    actionLabel = 'View Slides';
+                }
+
+                const cardHTML = `
+                    <div class="bg-white dark:bg-gray-800 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-all flex flex-col group">
+                        <!-- Card Thumbnail Banner -->
+                        <div class="relative h-44 overflow-hidden bg-gray-100 dark:bg-gray-700">
+                            <img src="${item.thumbnail}" alt="${item.title}" onerror="this.src='https://placehold.co/600x400/2563eb/ffffff?text=${encodeURIComponent(item.title)}'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                            
+                            <!-- Category Badge -->
+                            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-md text-xs font-semibold backdrop-blur-md ${badgeColor} flex items-center space-x-1 shadow-sm">
+                                <i class="${typeIcon}"></i>
+                                <span>${typeLabel}</span>
+                            </span>
+
+                            <!-- Subject Label -->
+                            <span class="absolute bottom-3 left-3 px-2 py-0.5 rounded bg-black/60 text-white text-xs font-medium backdrop-blur-sm">
+                                ${item.subject}
+                            </span>
+                        </div>
+
+                        <!-- Card Body -->
+                        <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+                            <div>
+                                <h3 class="font-bold text-gray-900 dark:text-white text-base line-clamp-2 leading-snug group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                                    ${item.title}
+                                </h3>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center space-x-1">
+                                    <i class="fa-regular fa-user text-gray-400"></i>
+                                    <span>${item.author}</span>
+                                </p>
+                                <p class="text-xs text-gray-600 dark:text-gray-300 mt-2 line-clamp-2">
+                                    ${item.description}
+                                </p>
+                            </div>
+
+                            <!-- Meta Details & Action Button -->
+                            <div class="pt-3 border-t border-gray-100 dark:border-gray-700/60 flex items-center justify-between">
+                                <span class="text-xs text-gray-400 font-medium">
+                                    ${item.type === 'video' ? `<i class="fa-regular fa-clock mr-1"></i>${item.duration}` : `<i class="fa-regular fa-file mr-1"></i>${item.size}`}
+                                </span>
+
+                                <div class="flex items-center space-x-2">
+                                    <button onclick="openModal(${item.id})" class="px-3 py-1.5 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 text-xs font-semibold rounded-md transition-colors flex items-center space-x-1">
+                                        <span>${actionLabel}</span>
+                                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.innerHTML += cardHTML;
+            });
+        }
+
+        // Render Initial Items Shortcut
+        function renderResources() {
+            filterResources();
+        }
+
+        // Modal Preview Mechanism
+        function openModal(id) {
+            const item = resources.find(r => r.id === id);
+            if (!item) return;
+
+            const modal = document.getElementById('previewModal');
+            const title = document.getElementById('modalTitle');
+            const subtitle = document.getElementById('modalSubtitle');
+            const icon = document.getElementById('modalIcon');
+            const body = document.getElementById('modalBody');
+            const meta = document.getElementById('modalMeta');
+            const downloadBtn = document.getElementById('modalDownloadBtn');
+
+            title.textContent = item.title;
+            subtitle.textContent = `${item.subject} • ${item.author}`;
+            meta.textContent = `Published on ${item.date}`;
+            downloadBtn.setAttribute('onclick', `triggerDownload('${item.title}')`);
+
+            if (item.type === 'video') {
+                icon.className = 'fa-solid fa-video text-red-500';
+                body.innerHTML = `
+                    <div class="w-full aspect-video rounded-xl overflow-hidden shadow-lg border border-gray-700">
+                        <iframe class="w-full h-full" src="${item.embedUrl}" title="${item.title}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    </div>
+                `;
+            } else if (item.type === 'pdf') {
+                icon.className = 'fa-solid fa-file-pdf text-emerald-500';
+                body.innerHTML = `
+                    <div class="w-full flex flex-col items-center justify-center p-8 text-center bg-gray-800 rounded-xl border border-gray-700">
+                        <i class="fa-solid fa-file-pdf text-6xl text-emerald-400 mb-4"></i>
+                        <h4 class="text-lg font-bold text-white mb-1">${item.title}</h4>
+                        <p class="text-xs text-gray-400 mb-4">${item.pages} Pages Document • ${item.size}</p>
+                        <div class="p-4 bg-gray-900 rounded-lg text-left max-w-lg w-full text-xs text-gray-300 space-y-2 border border-gray-700 mb-6">
+                            <p class="font-semibold text-white">Preview Excerpt:</p>
+                            <p class="italic font-serif">"Chapter 1: Fundamental Principles. In this study note, we explore primary definitions, theorem breakdowns, and structured standard problems..."</p>
+                        </div>
+                        <button onclick="triggerDownload('${item.title}')" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-semibold flex items-center space-x-2">
+                            <i class="fa-solid fa-download"></i>
+                            <span>Download Full PDF Notes</span>
+                        </button>
+                    </div>
+                `;
+            } else if (item.type === 'ppt') {
+                icon.className = 'fa-solid fa-file-powerpoint text-orange-500';
+                body.innerHTML = `
+                    <div class="w-full flex flex-col items-center justify-center p-8 text-center bg-gray-800 rounded-xl border border-gray-700">
+                        <i class="fa-solid fa-file-powerpoint text-6xl text-orange-400 mb-4"></i>
+                        <h4 class="text-lg font-bold text-white mb-1">${item.title}</h4>
+                        <p class="text-xs text-gray-400 mb-4">${item.slides} Interactive Slides • ${item.size}</p>
+                        <div class="w-full max-w-md bg-gray-900 rounded-lg p-4 border border-gray-700 mb-6 text-left">
+                            <span class="text-xs text-orange-400 font-semibold uppercase">Slide Topics:</span>
+                            <ul class="text-xs text-gray-300 list-disc list-inside mt-2 space-y-1">
+                                <li>Introduction & Objectives</li>
+                                <li>Core Theoretical Models</li>
+                                <li>Case Studies & Graphical Data</li>
+                                <li>Summary & Review Questions</li>
+                            </ul>
+                        </div>
+                        <button onclick="triggerDownload('${item.title}')" class="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-semibold flex items-center space-x-2">
+                            <i class="fa-solid fa-download"></i>
+                            <span>Download Presentation (.PPTX)</span>
+                        </button>
+                    </div>
+                `;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('previewModal');
+            document.getElementById('modalBody').innerHTML = '';
+            modal.classList.add('hidden');
+        }
+
+        // Notification Toast Callback
+        function triggerDownload(title) {
+            showToast(`Started downloading: "${title}"`);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toastMessage');
+            msg.textContent = message;
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
